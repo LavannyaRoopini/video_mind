@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VideoMind - YouTube Creative Studio</title>
+    <meta name="description" content="VideoMind — AI-powered YouTube Creative Studio. Built for Innovative League Hackathon 2026.">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- LEFT PANEL - YouTube Video -->
+        <div class="video-panel">
+            <div class="video-header">
+                <span class="logo-icon">🎬</span>
+                <div>
+                    <div class="logo">VideoMind</div>
+                    <div style="color: #888; font-size: 12px;">AI-Powered Video Creative Studio</div>
+                </div>
+            </div>
+
+            <!-- Video URL Input Section -->
+            <div class="video-input-section">
+                <div class="input-group">
+                    <label class="input-label">📺 Video Title</label>
+                    <input
+                        type="text"
+                        class="video-input"
+                        id="videoTitleInput"
+                        placeholder="Enter video title..."
+                        value="Microsoft Build 2025 Keynote"
+                    >
+
+                    <label class="input-label">🔗 YouTube URL or Video ID</label>
+                    <input
+                        type="text"
+                        class="video-input"
+                        id="videoUrlInput"
+                        placeholder="https://www.youtube.com/watch?v=... or video ID"
+                        value="https://www.youtube.com/watch?v=ceV3RsG946s"
+                    >
+
+                    <button class="load-video-btn" onclick="loadNewVideo()">
+                        🚀 Load & Analyze Video
+                    </button>
+
+                    <label class="input-label" style="margin-top:8px">📝 Optional: Paste Transcript / Captions for Deeper Analysis</label>
+                    <textarea
+                        class="video-input"
+                        id="transcriptInput"
+                        placeholder="Paste the video transcript here (from YouTube 'Show transcript') and click below. The agent will extract REAL topics, sections, and key moments from the actual content."
+                        rows="4"
+                        style="resize:vertical; font-family:inherit;"
+                    ></textarea>
+                    <button class="load-video-btn" onclick="analyzeTranscript()" style="background:linear-gradient(135deg,#1f8efb,#0066cc);">
+                        🧠 Analyze Pasted Transcript
+                    </button>
+                </div>
+            </div>
+
+            <div class="video-wrapper">
+                <!--
+                    Visible loading state so the user always sees SOMETHING here.
+                    The YouTube IFrame API replaces this div with an <iframe> when
+                    the player is constructed. If the API never loads (offline,
+                    cached refresh race, blocked, etc.) our watchdog falls back
+                    to a plain <iframe> embed inserted into this same wrapper.
+                -->
+                <div id="player" style="position:absolute;inset:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#888;font-size:14px;background:#000;">
+                    <span id="playerLoadingMsg">⏳ Loading video player…</span>
+                </div>
+            </div>
+
+            <div class="video-info">
+                <div class="video-title" id="videoTitleDisplay">Microsoft Build 2025 Keynote</div>
+                <div class="video-meta">
+                    <div class="meta-item" id="videoDuration">📅 Loading...</div>
+                    <div class="meta-item">👁️ AI Analysis Active</div>
+                    <div class="current-time-display">
+                        <span>⏱️</span>
+                        <span id="currentTimeDisplay">00:00</span>
+                    </div>
+                </div>
+
+                <div class="agent-status">
+                    <div class="status-dot"></div>
+                    <div class="status-text" id="agentStatusText">Agent ready to analyze...</div>
+                </div>
+
+                <div class="quick-actions">
+                    <button class="action-btn primary" onclick="generateSummary()">
+                        📝 Summarize
+                    </button>
+                    <button class="action-btn" onclick="showKeyPoints()">
+                        🎯 Key Points
+                    </button>
+                    <button class="action-btn" onclick="getUpcoming()">
+                        ⏭️ Next 5 Min
+                    </button>
+                    <button class="action-btn" onclick="getTopics()">
+                        💡 Main Topics
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL - AI Agent Chat -->
+        <div class="agent-panel">
+            <div class="agent-header">
+                <div class="agent-title">
+                    <div class="agent-avatar">🎨</div>
+                    <div>
+                        <div class="agent-name">VideoMind Studio</div>
+                        <div class="agent-tagline">Your creative video companion</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-container" id="chatContainer">
+                <!-- Messages will be added here -->
+            </div>
+
+            <div class="input-area">
+                <div class="suggested-prompts" id="suggestedPrompts">
+                    <button class="prompt-chip" onclick="quickAsk('What is this video about?')">What's this about?</button>
+                    <button class="prompt-chip" onclick="quickAsk('Summarize the main points')">Main points</button>
+                    <button class="prompt-chip" onclick="quickAsk('What are the key takeaways?')">Key takeaways</button>
+                    <button class="prompt-chip" onclick="quickAsk('What is in the next 5 minutes?')">Next 5 min</button>
+                </div>
+
+                <div class="input-wrapper">
+                    <input
+                        type="text"
+                        class="chat-input"
+                        id="chatInput"
+                        placeholder="Ask me anything about the video..."
+                        onkeypress="if(event.key === 'Enter') sendMessage()"
+                    >
+                    <button class="send-btn" onclick="sendMessage()" id="sendBtn">
+                        ➤
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!--
+        IMPORTANT ORDER:
+        1) First inline script: declares ALL globals and the onYouTubeIframeAPIReady callback.
+           The YouTube IFrame API calls window.onYouTubeIframeAPIReady() as soon as it loads,
+           so it MUST already exist on window before the API script runs. If we don't do this,
+           on a hard refresh (when the API is cached and resolves before our inline script),
+           the callback is missed and the player never instantiates → "video not shown".
+        2) Then load the iframe API.
+        3) Then the rest of the app logic (app.js).
+    -->
+    <script src="bootstrap.js"></script>
+
+    <!-- YouTube IFrame API (loads after the callback is registered) -->
+    <script src="https://www.youtube.com/iframe_api"></script>
+
+    <script src="app.js"></script>
+</body>
+</html>
